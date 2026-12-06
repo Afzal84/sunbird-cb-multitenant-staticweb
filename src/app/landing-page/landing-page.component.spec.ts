@@ -940,6 +940,7 @@ describe('LandingPageComponent statistics', () => {
       expect((LandingPageComponent as any).isSafeInternalUrl('/about')).toBe(true);
       expect((LandingPageComponent as any).isSafeInternalUrl('https://example.com')).toBe(false);
       expect((LandingPageComponent as any).isSafeExternalUrl('https://example.com')).toBe(true);
+      expect((LandingPageComponent as any).isSafeExternalUrl('http://example.com')).toBe(false);
       expect((LandingPageComponent as any).isSafeExternalUrl('mailto:test@example.com')).toBe(false);
       expect((LandingPageComponent as any).isSafeExternalUrl('not a URL')).toBe(false);
 

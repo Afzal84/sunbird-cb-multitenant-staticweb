@@ -756,7 +756,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   private static isSafeExternalUrl(url?: string): boolean {
     try {
       const parsed = new URL(String(url ?? '').trim());
-      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+      return parsed.protocol === 'https:';
     } catch (error) {
       console.warn('Ignoring invalid external navigation URL:', url, error);
       return false;
