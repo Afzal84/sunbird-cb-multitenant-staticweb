@@ -397,6 +397,16 @@ describe('LandingPageComponent statistics', () => {
 
       element = renderCustom({ 'custom-navigation': [] });
       expect(element.querySelector('.custom-header-nav')).toBeNull();
+
+      const config = tenant();
+      Object.assign(config, {
+        'custom-header-navbar': customHeader(),
+        'custom-navigation': [{ label: 'Login', active: true, type: 'login' }],
+      });
+      initService.configDetails = config;
+      fixture = TestBed.createComponent(LandingPageComponent);
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).querySelector('.custom-header-nav')).toBeNull();
     });
 
     it('renders active dropdown children and closes after selection', () => {
@@ -495,13 +505,20 @@ describe('LandingPageComponent statistics', () => {
     it('filters invalid URLs and partially configured dropdowns', () => {
       const element = renderCustom({
         'custom-navigation': [
+          null,
+          { label: 'Inactive', active: false, type: 'scroll', sectionId: 'hero' },
+          { label: '  ', active: true, type: 'scroll', sectionId: 'hero' },
+          { label: 'Unknown', active: true, type: 'unsupported' },
+          { label: 'Missing section', active: true, type: 'scroll' },
+          { label: 'Unsafe internal', active: true, type: 'internal', url: 'https://example.com' },
           { label: 'Unsafe', active: true, type: 'external', url: 'javascript:alert(1)' },
           { label: 'Empty menu', active: true, type: 'dropdown', children: [] },
           { label: 'Home', active: true, type: 'scroll', sectionId: 'hero' },
-        ],
+        ] as any,
       });
       expect(element.querySelectorAll('.custom-nav-item')).toHaveLength(1);
       expect(element.textContent).not.toContain('Unsafe');
+      expect(element.textContent).not.toContain('Unknown');
     });
 
     it('supports keyboard opening, Escape, and outside-click closing', () => {
@@ -520,6 +537,94 @@ describe('LandingPageComponent statistics', () => {
       document.body.click();
       fixture.detectChanges();
       expect(element.querySelector('.custom-nav-dropdown')).toBeNull();
+    });
+
+    it('keeps navigation fallbacks safe for unsupported and incomplete API items', () => {
+      renderCustom();
+      const component = fixture.componentInstance;
+      const preventDefault = jest.fn();
+
+      expect(component.customNavHref({ type: 'external', url: 'https://example.com', children: [], styleMap: {} } as any))
+        .toBe('https://example.com');
+      expect(component.customNavHref({ type: 'internal', url: '/about', children: [], styleMap: {} } as any))
+        .toBe('/about');
+      expect(component.customNavHref({ type: 'scroll', sectionId: 'hero', children: [], styleMap: {} } as any))
+        .toBe('#hero');
+      expect(component.customNavHref({ type: 'dropdown', children: [], styleMap: {} } as any)).toBeNull();
+
+      component.onCustomNavKeydown(
+        component.customNavItems[1],
+        { key: 'Tab', preventDefault } as any
+      );
+      expect(preventDefault).not.toHaveBeenCalled();
+
+      (component.tenant!.content as any).loginButton = {};
+      const login = component.customNavItems.find(item => item.type === 'login')!;
+      expect(component.customNavHref(login)).toBeNull();
+      component.onCustomNavClick(login, { preventDefault } as any);
+      expect(preventDefault).toHaveBeenCalled();
+    });
+
+    it('applies responsive navbar values without changing desktop interaction state', () => {
+      const element = renderCustom({
+        'custom-header-navbar': {
+          ...customHeader(),
+          responsive: {
+            navigationAlignment: 'left', navigationButtonSpacing: '6px', dropdownWidth: '220px',
+            itemWidth: '100%', itemHeight: '44px', itemPadding: '10px',
+            paddingHorizontal: '12px', paddingVertical: '8px', height: 'auto', width: '100%', maxWidth: '100%',
+          },
+        },
+      });
+      const navigation = element.querySelector('.custom-header-nav') as HTMLElement;
+      const header = element.querySelector('.custom-header-navbar') as HTMLElement;
+
+      expect(navigation.style.getPropertyValue('--custom-nav-mobile-align')).toBe('flex-start');
+      expect(navigation.style.getPropertyValue('--custom-nav-mobile-gap')).toBe('6px');
+      expect(navigation.style.getPropertyValue('--custom-nav-mobile-item-width')).toBe('100%');
+      expect(header.style.getPropertyValue('--custom-nav-mobile-padding-x')).toBe('12px');
+      expect(header.style.getPropertyValue('--custom-nav-mobile-max-width')).toBe('100%');
+
+      const component = fixture.componentInstance;
+      const dropdown = component.customNavItems.find(item => item.type === 'dropdown')!;
+      const event = { preventDefault: jest.fn() } as any;
+      component.onCustomNavClick(dropdown, event);
+      expect(component.openDropdown).toBe(dropdown);
+      component.onCustomNavClick(dropdown, event);
+      expect(component.openDropdown).toBeNull();
+      component.toggleCustomMobileMenu();
+      component.openDropdown = dropdown;
+      component.toggleCustomMobileMenu();
+      expect(component.openDropdown).toBeNull();
+    });
+
+    it('preserves drawer and dropdown state for inside events and closes it for outside events', () => {
+      const element = renderCustom();
+      const component = fixture.componentInstance;
+      const dropdown = component.customNavItems.find(item => item.type === 'dropdown')!;
+      const inside = element.querySelector('.custom-nav-dropdown-wrap') as HTMLElement;
+
+      component.openDropdown = dropdown;
+      component.customMobileMenuOpen = true;
+      component.closeDropdownOnOutsideClick({ target: inside } as any);
+      expect(component.openDropdown).toBe(dropdown);
+      expect(component.customMobileMenuOpen).toBe(true);
+
+      component.closeDropdownOnOutsideClick({ target: document.body } as any);
+      expect(component.openDropdown).toBeNull();
+      expect(component.customMobileMenuOpen).toBe(false);
+
+      component.customMobileMenuOpen = true;
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 600 });
+      component.closeMobileMenuOnDesktop();
+      expect(component.customMobileMenuOpen).toBe(true);
+      component.closeDropdownOnEscape();
+      expect(component.customMobileMenuOpen).toBe(false);
+
+      const external = dropdown.children.find(item => item.type === 'external')!;
+      const preventDefault = jest.fn();
+      component.onCustomNavClick(external, { preventDefault } as any);
+      expect(preventDefault).not.toHaveBeenCalled();
     });
   });
 
@@ -722,6 +827,107 @@ describe('LandingPageComponent statistics', () => {
       fixture.destroy();
       expect(jest.getTimerCount()).toBe(0);
       jest.useRealTimers();
+    });
+
+    it('validates custom hero API values and ignores unsafe fallbacks', () => {
+      renderHero(heroConfig());
+      const component = fixture.componentInstance as any;
+
+      expect(component.keywordOr('COVER', ['cover', 'contain'], 'contain')).toBe('cover');
+      expect(component.keywordOr('invalid', ['cover', 'contain'], 'contain')).toBe('contain');
+      expect(component.validNumber('', 1, 10, 5)).toBe(5);
+      expect(component.validNumber('7', 1, 10, 5)).toBe(7);
+      expect(component.validNumber(20, 1, 10, 5)).toBe(5);
+      expect((LandingPageComponent as any).safeImageUrl('javascript:alert(1)')).toBe('');
+      expect((LandingPageComponent as any).firstSafeImage(['javascript:bad', null])).toBe('');
+      expect((LandingPageComponent as any).validGradient('linear-gradient(red, blue)'))
+        .toBe('linear-gradient(red, blue)');
+      expect((LandingPageComponent as any).validGradient('url(javascript:bad)')).toBe('');
+      expect((LandingPageComponent as any).resolveAlignment('unknown', 'center')).toBe('center');
+      expect((LandingPageComponent as any).cleanSectionId('#courses')).toBe('courses');
+      expect((LandingPageComponent as any).isSafeInternalUrl('/about')).toBe(true);
+      expect((LandingPageComponent as any).isSafeInternalUrl('https://example.com')).toBe(false);
+      expect((LandingPageComponent as any).isSafeExternalUrl('https://example.com')).toBe(true);
+      expect((LandingPageComponent as any).isSafeExternalUrl('mailto:test@example.com')).toBe(false);
+      expect((LandingPageComponent as any).isSafeExternalUrl('not a URL')).toBe(false);
+
+      const activeIndex = component.customHeroSlideIndex;
+      component.selectCustomHeroSlide(-1);
+      component.selectCustomHeroSlide(component.customHeroSlides.length);
+      expect(component.customHeroSlideIndex).toBe(activeIndex);
+    });
+
+    it('sanitizes optional hero, slide, accent and marquee API branches', () => {
+      const element = renderHero({
+        active: true,
+        styleData: {
+          height: 'invalid', minHeight: '620px', backgroundImage: 'javascript:alert(1)',
+          backgroundSize: 'invalid', backgroundRepeat: 'invalid',
+          responsive: { layout: 'row', width: '95%', carouselWidth: '80%' },
+          backgroundOverlay: { backgroundColor: '#112233', opacity: 2 },
+        },
+        content: {
+          tagline: { text: null, style: { fontFamily: 'Arial' }, responsive: { textAlign: 'center' } },
+          topAccent: { active: true, width: '40px', height: '4px', backgroundColor: '#abcdef', margin: '1px' },
+          bottomAccent: { active: false },
+        },
+        sliderData: {
+          active: true,
+          styleData: {
+            objectFit: 'contain', transitionDuration: 0, autoplay: false,
+            responsive: { width: '80%', customHeight: '220px' },
+          },
+          indicators: { active: false, inactiveColor: '#eeeeee', responsive: { gap: '4px' } },
+          sliders: [
+            null,
+            { active: true, banners: { xl: 'javascript:bad' } },
+            { active: true, banners: { s: '/safe.jpg' } },
+          ],
+        },
+        marquee: {
+          active: true,
+          styleData: {
+            direction: 'right', textTransform: 'lowercase', backgroundGradient: 'linear-gradient(red, blue)',
+            animationDuration: 5, responsive: { itemSpacing: '5px' },
+          },
+          items: [null, { active: true, text: '' }, { active: true, text: 'Safe item' }],
+        },
+      } as any);
+      const component = fixture.componentInstance;
+
+      expect((element.querySelector('.custom-hero') as HTMLElement).style.backgroundImage).toBe('');
+      expect(component.customHeroSlides).toHaveLength(1);
+      expect(component.customHeroIndicatorsVisible).toBe(false);
+      expect(component.customHeroAccentVisible).toEqual({ top: true, bottom: false });
+      expect(component.customHeroAccentStyles.top.width).toBe('40px');
+      expect(component.customHeroMarqueeItems).toEqual(['Safe item']);
+      expect(component.customHeroMarqueeStyle['--custom-hero-marquee-direction']).toBe('reverse');
+      expect(component.customHeroMarqueeStyle.background).toBe('linear-gradient(red, blue)');
+    });
+
+    it('keeps optional hero collections disabled when their API flags are false', () => {
+      renderHero({
+        active: true,
+        styleData: {
+          height: '420px', minHeight: '600px', backgroundImage: 'https://example.com/hero.jpg',
+          responsive: { height: '300px', minHeight: '500px', layout: 'invalid' },
+        },
+        content: {
+          tagline: { active: false, text: 'Hidden' },
+          topAccent: { active: false },
+        },
+        sliderData: { active: false, sliders: [{ active: true, banners: { xl: '/hidden.jpg' } }] },
+        marquee: { active: false, items: [{ active: true, text: 'Hidden item' }] },
+      } as any);
+      const component = fixture.componentInstance;
+
+      expect(component.customHeroContent.tagline.active).toBe(false);
+      expect(component.customHeroAccentVisible.top).toBe(false);
+      expect(component.customHeroSlides).toEqual([]);
+      expect(component.customHeroMarqueeItems).toEqual([]);
+      expect(component.customHeroStyle['--custom-hero-effective-min-height']).toBe('420px');
+      expect(component.customHeroStyle['--custom-hero-mobile-effective-min-height']).toBe('300px');
+      expect(component.customHeroStyle['--custom-hero-mobile-direction']).toBe('column');
     });
   });
 

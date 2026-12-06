@@ -275,50 +275,50 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Resolves the optional header navbar without changing the legacy hero navigation. */
   private resolveCustomNavigation(): void {
     const tenant = this.tenant;
-    const navbar = tenant && tenant['custom-header-navbar'];
-    const navigation = tenant && tenant['custom-navigation'];
+    const navbar = tenant?.['custom-header-navbar'];
+    const navigation = tenant?.['custom-navigation'];
 
     this.customNavItems = Array.isArray(navigation)
       ? navigation
         .filter(item => this.isValidCustomNavItem(item))
         .map(item => this.buildCustomNavItem(item))
       : [];
-    this.customNavbarEnabled = !!navbar && navbar.active === true && this.customNavItems.length > 0;
+    this.customNavbarEnabled = navbar?.active === true && this.customNavItems.length > 0;
 
-    if (!this.customNavbarEnabled) {
+    if (!this.customNavbarEnabled || !navbar) {
       this.customNavbarStyle = {};
       this.customNavListStyle = {};
       this.customDropdownStyle = {};
       return;
     }
 
-    this.customNavbarStyle = this.buildCustomNavbarStyle(navbar!);
+    this.customNavbarStyle = this.buildCustomNavbarStyle(navbar);
     this.customNavListStyle = {
-      '--custom-nav-align': LandingPageComponent.resolveAlignment(navbar!.navigationAlignment),
-      '--custom-nav-gap': LandingPageComponent.validStyle('gap', navbar!.navigationButtonSpacing),
+      '--custom-nav-align': LandingPageComponent.resolveAlignment(navbar.navigationAlignment),
+      '--custom-nav-gap': LandingPageComponent.validStyle('gap', navbar.navigationButtonSpacing),
       '--custom-nav-mobile-align': LandingPageComponent.resolveAlignment(
-        navbar!.responsive && navbar!.responsive.navigationAlignment, 'center'
+        navbar.responsive?.navigationAlignment, 'center'
       ),
       '--custom-nav-mobile-gap': LandingPageComponent.validStyle(
-        'gap', navbar!.responsive && navbar!.responsive.navigationButtonSpacing
+        'gap', navbar.responsive?.navigationButtonSpacing
       ),
       '--custom-nav-mobile-item-width': LandingPageComponent.validStyle(
-        'width', navbar!.responsive && navbar!.responsive.itemWidth
+        'width', navbar.responsive?.itemWidth
       ),
       '--custom-nav-mobile-item-height': LandingPageComponent.validStyle(
-        'height', navbar!.responsive && navbar!.responsive.itemHeight
+        'height', navbar.responsive?.itemHeight
       ),
       '--custom-nav-mobile-item-padding': LandingPageComponent.validStyle(
-        'padding', navbar!.responsive && navbar!.responsive.itemPadding
+        'padding', navbar.responsive?.itemPadding
       ),
     };
     this.customDropdownStyle = {
-      '--custom-nav-dropdown-width': LandingPageComponent.validStyle('width', navbar!.dropdownWidth),
-      'background-color': LandingPageComponent.validStyle('background-color', navbar!.dropdownBackgroundColor),
-      gap: LandingPageComponent.validStyle('gap', navbar!.dropdownItemSpacing),
-      'border-radius': LandingPageComponent.validStyle('border-radius', navbar!.dropdownBorderRadius),
+      '--custom-nav-dropdown-width': LandingPageComponent.validStyle('width', navbar.dropdownWidth),
+      'background-color': LandingPageComponent.validStyle('background-color', navbar.dropdownBackgroundColor),
+      gap: LandingPageComponent.validStyle('gap', navbar.dropdownItemSpacing),
+      'border-radius': LandingPageComponent.validStyle('border-radius', navbar.dropdownBorderRadius),
       '--custom-nav-mobile-dropdown-width': LandingPageComponent.validStyle(
-        'width', navbar!.responsive && navbar!.responsive.dropdownWidth
+        'width', navbar.responsive?.dropdownWidth
       ),
     };
   }
@@ -339,19 +339,19 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
       '--custom-nav-padding-y': vertical,
       'border-radius': LandingPageComponent.validStyle('border-radius', navbar.borderRadius),
       '--custom-nav-mobile-padding-x': LandingPageComponent.validStyle(
-        'padding-left', navbar.responsive && navbar.responsive.paddingHorizontal
+        'padding-left', navbar.responsive?.paddingHorizontal
       ),
       '--custom-nav-mobile-padding-y': LandingPageComponent.validStyle(
-        'padding-top', navbar.responsive && navbar.responsive.paddingVertical
+        'padding-top', navbar.responsive?.paddingVertical
       ),
       '--custom-nav-mobile-height': LandingPageComponent.validStyle(
-        'height', navbar.responsive && navbar.responsive.height
+        'height', navbar.responsive?.height
       ),
       '--custom-nav-mobile-width': LandingPageComponent.validStyle(
-        'width', navbar.responsive && navbar.responsive.width
+        'width', navbar.responsive?.width
       ),
       '--custom-nav-mobile-max-width': LandingPageComponent.validStyle(
-        'max-width', navbar.responsive && navbar.responsive.maxWidth
+        'max-width', navbar.responsive?.maxWidth
       ),
     };
   }
@@ -366,8 +366,8 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     if (type === 'scroll') return !!LandingPageComponent.cleanSectionId(item.sectionId || item.url);
     if (type === 'internal') return LandingPageComponent.isSafeInternalUrl(item.url);
     if (type === 'external') return LandingPageComponent.isSafeExternalUrl(item.url);
-    const loginButton = this.tenant && this.tenant.content && this.tenant.content.loginButton;
-    return type === 'login' && !!(loginButton && loginButton.link);
+    const loginButton = this.tenant?.content?.loginButton;
+    return type === 'login' && !!loginButton?.link;
   }
 
   private buildCustomNavItem(item: TenantCustomNavigation): ResolvedCustomNavItem {
@@ -476,11 +476,11 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Resolves the optional hero once, keeping template expressions small and predictable. */
   private resolveCustomHero(): void {
     this.stopCustomHeroAutoplay();
-    const config = this.tenant && this.tenant['custom-hero-section'];
-    this.customHeroEnabled = !!config && config.active === true;
-    if (!this.customHeroEnabled) return;
+    const config = this.tenant?.['custom-hero-section'];
+    this.customHeroEnabled = config?.active === true;
+    if (!this.customHeroEnabled || !config) return;
 
-    const style: any = config!.styleData || {};
+    const style: any = config.styleData || {};
     const responsive: any = style.responsive || {};
     const overlay: any = style.backgroundOverlay || {};
     const backgroundImage = LandingPageComponent.safeImageUrl(style.backgroundImage);
@@ -519,7 +519,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
         LandingPageComponent.CUSTOM_HERO_DEFAULTS.overlayOpacity)),
     };
 
-    const content = config!.content || {};
+    const content = config.content || {};
     this.customHeroContent = {
       tagline: this.resolveCustomHeroText(content.tagline, LandingPageComponent.CUSTOM_HERO_DEFAULTS.tagline, {
         fontSize: '28px', textColor: '#F59E0B', fontWeight: 700, lineHeight: '1.3', margin: '0 0 12px 12px',
@@ -535,18 +535,18 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
       }, { fontSize: '16px' }),
     };
     this.resolveCustomHeroAccents(content.topAccent, content.bottomAccent);
-    this.resolveCustomHeroCarousel(config!);
-    this.resolveCustomHeroMarquee(config!);
+    this.resolveCustomHeroCarousel(config);
+    this.resolveCustomHeroMarquee(config);
   }
 
   private resolveCustomHeroText(config: TenantCustomHeroText | undefined, fallbackText: string,
     defaults: any, responsiveDefaults: any): ResolvedCustomHeroText {
-    const desktop: any = (config && config.style) || {};
-    const mobile: any = (config && config.responsive) || {};
+    const desktop: any = config?.style || {};
+    const mobile: any = config?.responsive || {};
     const value = (key: string, property: string, fallback: any) => this.styleOr(property, desktop[key], fallback);
     return {
       active: !config || config.active !== false,
-      text: config && config.text !== undefined && config.text !== null ? String(config.text) : fallbackText,
+      text: config?.text != null ? String(config.text) : fallbackText,
       style: {
         '--custom-hero-font-family': value('fontFamily', 'font-family', defaults.fontFamily || 'inherit'),
         '--custom-hero-font-size': value('fontSize', 'font-size', defaults.fontSize),
@@ -568,12 +568,12 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private resolveCustomHeroAccents(top?: TenantCustomHeroAccent, bottom?: TenantCustomHeroAccent): void {
     const resolve = (accent: TenantCustomHeroAccent | undefined, fallbackMargin: string) => ({
-      width: this.styleOr('width', accent && accent.width, '32px'),
-      height: this.styleOr('height', accent && accent.height, '3px'),
-      'background-color': this.styleOr('background-color', accent && accent.backgroundColor, '#F59E0B'),
-      margin: this.styleOr('margin', accent && accent.margin, fallbackMargin),
+      width: this.styleOr('width', accent?.width, '32px'),
+      height: this.styleOr('height', accent?.height, '3px'),
+      'background-color': this.styleOr('background-color', accent?.backgroundColor, '#F59E0B'),
+      margin: this.styleOr('margin', accent?.margin, fallbackMargin),
     });
-    this.customHeroAccentVisible = { top: !top || top.active !== false, bottom: !bottom || bottom.active !== false };
+    this.customHeroAccentVisible = { top: top?.active !== false, bottom: bottom?.active !== false };
     this.customHeroAccentStyles = { top: resolve(top, '0 0 28px 12px'), bottom: resolve(bottom, '0 0 0 12px') };
   }
 
@@ -582,7 +582,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     const style: any = slider.styleData || {};
     const mobile: any = style.responsive || {};
     const rawSlides = slider.active === false || !Array.isArray(slider.sliders) ? [] : slider.sliders;
-    this.customHeroSlides = rawSlides.filter(slide => slide && slide.active !== false).map(slide => {
+    this.customHeroSlides = rawSlides.filter(slide => !!slide && slide?.active !== false).map(slide => {
       const banners = slide.banners || {};
       const fallback = LandingPageComponent.firstSafeImage([
         banners.xl, banners.l, banners.m, banners.s, banners.xs, banners.xxl,
@@ -642,7 +642,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     const style: any = marquee.styleData || {};
     const mobile: any = style.responsive || {};
     this.customHeroMarqueeItems = marquee.active === false || !Array.isArray(marquee.items) ? [] : marquee.items
-      .filter(item => item && item.active !== false && String(item.text || '').trim())
+      .filter(item => item?.active !== false && String(item?.text || '').trim())
       .map(item => String(item.text).trim());
     this.customHeroMarqueePauseOnHover = style.pauseOnHover !== false;
     const duration = this.validNumber(style.animationDuration, 1, 3600, 25);
@@ -753,8 +753,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     if (item.type === 'internal') return item.url || null;
     if (item.type === 'scroll') return `#${item.sectionId}`;
     if (item.type === 'login') {
-      const link = this.tenant && this.tenant.content && this.tenant.content.loginButton
-        ? this.tenant.content.loginButton.link : '';
+      const link = this.tenant?.content?.loginButton?.link || '';
       return link ? `${this.customPortalURL.replace(/\/$/, '')}/${String(link).replace(/^\//, '')}` : null;
     }
     return null;
@@ -801,10 +800,10 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   @HostListener('document:click', ['$event'])
   closeDropdownOnOutsideClick(event: Event): void {
     const target = event.target as Element | null;
-    if (this.openDropdown && target && !target.closest('.custom-nav-dropdown-wrap')) {
+    if (this.openDropdown && target?.closest('.custom-nav-dropdown-wrap') === null) {
       this.openDropdown = null;
     }
-    if (this.customMobileMenuOpen && target && !target.closest('.custom-header-navbar')) {
+    if (this.customMobileMenuOpen && target?.closest('.custom-header-navbar') === null) {
       this.customMobileMenuOpen = false;
     }
   }
