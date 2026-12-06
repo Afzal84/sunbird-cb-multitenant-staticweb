@@ -94,8 +94,8 @@
         </div>
 
         <div *ngIf="customHeroSlides.length" class="custom-hero-carousel-column">
-          <div class="custom-hero-carousel" [ngStyle]="customHeroCarouselStyle"
-            role="region" aria-roledescription="carousel" aria-label="Featured activities">
+          <section class="custom-hero-carousel" [ngStyle]="customHeroCarouselStyle"
+            aria-roledescription="carousel" aria-label="Featured activities">
             <picture *ngFor="let slide of customHeroSlides; let i = index" class="custom-hero-slide"
               [class.is-active]="i === customHeroSlideIndex" [attr.aria-hidden]="i !== customHeroSlideIndex">
               <source media="(min-width: 1600px)" [srcset]="slide.banners.xxl">
@@ -104,7 +104,7 @@
               <img [src]="slide.banners.xs" [alt]="slide.alt || slide.title || 'Featured activity'"
                 [attr.loading]="i === 0 ? 'eager' : 'lazy'" />
             </picture>
-          </div>
+          </section>
           <div *ngIf="customHeroIndicatorsVisible" class="custom-hero-indicators"
             [ngStyle]="customHeroIndicatorStyle" role="tablist" aria-label="Choose carousel slide">
             <button *ngFor="let slide of customHeroSlides; let i = index" type="button"

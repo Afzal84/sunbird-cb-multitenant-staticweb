@@ -327,7 +327,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     // Shared branding values take priority. Existing custom-navbar values remain
     // the fallback so older form configurations continue to render unchanged.
     const horizontal = this.headerPaddingHorizontal
-      || LandingPageComponent.validStyle('padding-left', navbar.paddingHorizontal);
+      ?? LandingPageComponent.validStyle('padding-left', navbar.paddingHorizontal);
     const vertical = this.headerPaddingVertical
       || LandingPageComponent.validStyle('padding-top', navbar.paddingVertical);
     return {
@@ -363,7 +363,10 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     if (type === 'dropdown') {
       return Array.isArray(item.children) && item.children.some(child => this.isValidCustomNavItem(child));
     }
-    if (type === 'scroll') return !!LandingPageComponent.cleanSectionId(item.sectionId || item.url);
+    if (type === 'scroll') {
+      const sectionId = item.sectionId ? item.sectionId : item.url;
+      return !!LandingPageComponent.cleanSectionId(sectionId);
+    }
     if (type === 'internal') return LandingPageComponent.isSafeInternalUrl(item.url);
     if (type === 'external') return LandingPageComponent.isSafeExternalUrl(item.url);
     const loginButton = this.tenant?.content?.loginButton;
@@ -481,7 +484,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.customHeroEnabled || !config) return;
 
     const style: any = config.styleData || {};
-    const responsive: any = style.responsive || {};
+    const responsive: any = style.responsive ?? {};
     const overlay: any = style.backgroundOverlay || {};
     const backgroundImage = LandingPageComponent.safeImageUrl(style.backgroundImage);
     const desktopHeight = this.styleOr('height', style.height, 'auto');
@@ -555,13 +558,13 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
         '--custom-hero-font-style': value('fontStyle', 'font-style', defaults.fontStyle || 'normal'),
         '--custom-hero-line-height': value('lineHeight', 'line-height', defaults.lineHeight || 'normal'),
         '--custom-hero-letter-spacing': value('letterSpacing', 'letter-spacing', defaults.letterSpacing || '0'),
-        '--custom-hero-text-align': value('textAlign', 'text-align', defaults.textAlign || 'left'),
-        '--custom-hero-margin': value('margin', 'margin', defaults.margin || '0'),
+        '--custom-hero-text-align': value('textAlign', 'text-align', defaults.textAlign ?? 'left'),
+        '--custom-hero-margin': value('margin', 'margin', defaults.margin ?? '0'),
         '--custom-hero-mobile-font-size': this.styleOr('font-size', mobile.fontSize, responsiveDefaults.fontSize || value('fontSize', 'font-size', defaults.fontSize)),
-        '--custom-hero-mobile-line-height': this.styleOr('line-height', mobile.lineHeight, responsiveDefaults.lineHeight || value('lineHeight', 'line-height', defaults.lineHeight || 'normal')),
+        '--custom-hero-mobile-line-height': this.styleOr('line-height', mobile.lineHeight, responsiveDefaults.lineHeight ?? value('lineHeight', 'line-height', defaults.lineHeight ?? 'normal')),
         '--custom-hero-mobile-margin': this.styleOr('margin', mobile.margin, responsiveDefaults.margin || value('margin', 'margin', defaults.margin || '0')),
-        '--custom-hero-mobile-letter-spacing': this.styleOr('letter-spacing', mobile.letterSpacing, value('letterSpacing', 'letter-spacing', defaults.letterSpacing || '0')),
-        '--custom-hero-mobile-text-align': this.styleOr('text-align', mobile.textAlign, value('textAlign', 'text-align', defaults.textAlign || 'left')),
+        '--custom-hero-mobile-letter-spacing': this.styleOr('letter-spacing', mobile.letterSpacing, value('letterSpacing', 'letter-spacing', defaults.letterSpacing ?? '0')),
+        '--custom-hero-mobile-text-align': this.styleOr('text-align', mobile.textAlign, value('textAlign', 'text-align', defaults.textAlign ?? 'left')),
       },
     };
   }
@@ -674,7 +677,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private keywordOr(value: unknown, allowed: string[], fallback: string): string {
-    const normalized = String(value || '').trim().toLowerCase();
+    const normalized = String(value ?? '').trim().toLowerCase();
     return allowed.indexOf(normalized) > -1 ? normalized : fallback;
   }
 
