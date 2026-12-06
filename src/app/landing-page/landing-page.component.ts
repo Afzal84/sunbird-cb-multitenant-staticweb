@@ -364,8 +364,8 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
       return Array.isArray(item.children) && item.children.some(child => this.isValidCustomNavItem(child));
     }
     if (type === 'scroll') {
-      const sectionId = item.sectionId ? item.sectionId : item.url;
-      return !!LandingPageComponent.cleanSectionId(sectionId);
+      if (item.sectionId) return !!LandingPageComponent.cleanSectionId(item.sectionId);
+      return !!LandingPageComponent.cleanSectionId(item.url);
     }
     if (type === 'internal') return LandingPageComponent.isSafeInternalUrl(item.url);
     if (type === 'external') return LandingPageComponent.isSafeExternalUrl(item.url);
@@ -472,7 +472,8 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private static cleanCustomCourseSectionId(value: unknown): string {
-    const sectionId = String(value ?? '').trim().replace(/^#/, '');
+    if (typeof value !== 'string') return '';
+    const sectionId = value.trim().replace(/^#/, '');
     return /^[A-Za-z][A-Za-z0-9_-]*$/.test(sectionId) ? sectionId : '';
   }
 
@@ -560,9 +561,9 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
         '--custom-hero-letter-spacing': value('letterSpacing', 'letter-spacing', defaults.letterSpacing || '0'),
         '--custom-hero-text-align': value('textAlign', 'text-align', defaults.textAlign ?? 'left'),
         '--custom-hero-margin': value('margin', 'margin', defaults.margin ?? '0'),
-        '--custom-hero-mobile-font-size': this.styleOr('font-size', mobile.fontSize, responsiveDefaults.fontSize || value('fontSize', 'font-size', defaults.fontSize)),
+        '--custom-hero-mobile-font-size': this.styleOr('font-size', mobile.fontSize, responsiveDefaults.fontSize ?? value('fontSize', 'font-size', defaults.fontSize)),
         '--custom-hero-mobile-line-height': this.styleOr('line-height', mobile.lineHeight, responsiveDefaults.lineHeight ?? value('lineHeight', 'line-height', defaults.lineHeight ?? 'normal')),
-        '--custom-hero-mobile-margin': this.styleOr('margin', mobile.margin, responsiveDefaults.margin || value('margin', 'margin', defaults.margin || '0')),
+        '--custom-hero-mobile-margin': this.styleOr('margin', mobile.margin, responsiveDefaults.margin ?? value('margin', 'margin', defaults.margin ?? '0')),
         '--custom-hero-mobile-letter-spacing': this.styleOr('letter-spacing', mobile.letterSpacing, value('letterSpacing', 'letter-spacing', defaults.letterSpacing ?? '0')),
         '--custom-hero-mobile-text-align': this.styleOr('text-align', mobile.textAlign, value('textAlign', 'text-align', defaults.textAlign ?? 'left')),
       },
@@ -618,7 +619,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
         .map((part, index) => this.styleOr('margin-' + ['top', 'right', 'bottom', 'left'][index], part, index === 0 ? '16px' : '0px')).join(' '),
     };
     const indicators: any = slider.indicators || {};
-    const indicatorMobile: any = indicators.responsive || {};
+    const indicatorMobile: any = indicators.responsive ?? {};
     this.customHeroIndicatorsVisible = indicators.active !== false && this.customHeroSlides.length > 1;
     this.customHeroIndicatorStyle = {
       '--custom-hero-indicators-width': this.styleOr('width', style.width, '100%'),
@@ -643,7 +644,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   private resolveCustomHeroMarquee(config: TenantCustomHeroSection): void {
     const marquee = config.marquee || {};
     const style: any = marquee.styleData || {};
-    const mobile: any = style.responsive || {};
+    const mobile: any = style.responsive ?? {};
     this.customHeroMarqueeItems = marquee.active === false || !Array.isArray(marquee.items) ? [] : marquee.items
       .filter(item => item?.active !== false && String(item?.text || '').trim())
       .map(item => String(item.text).trim());
@@ -730,7 +731,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private static resolveAlignment(alignment?: string, fallback: string = 'flex-end'): string {
     return ({ left: 'flex-start', start: 'flex-start', center: 'center', right: 'flex-end', end: 'flex-end' } as any)
-      [alignment || ''] || fallback;
+      [alignment ?? ''] ?? fallback;
   }
 
   private static cleanSectionId(value?: string): string {
@@ -738,7 +739,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private static isSafeInternalUrl(url?: string): boolean {
-    const value = String(url || '').trim();
+    const value = String(url ?? '').trim();
     return !!value && !/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(value);
   }
 
@@ -753,7 +754,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   customNavHref(item: ResolvedCustomNavItem): string | null {
-    if (item.type === 'external') return item.url ? item.url : null;
+    if (item.type === 'external') return item.url ?? null;
     if (item.type === 'internal') return item.url || null;
     if (item.type === 'scroll') return `#${item.sectionId}`;
     if (item.type === 'login') {
