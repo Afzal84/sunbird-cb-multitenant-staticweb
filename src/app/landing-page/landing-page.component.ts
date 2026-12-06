@@ -150,10 +150,12 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.headerWidth = this.normalizeLogoDimension(this.tenant?.branding?.headerWidth, 'width');
     this.headerPaddingHorizontal = LandingPageComponent.validStyle(
       'padding-left', this.tenant?.branding?.headerPaddingHorizontal
-    ) || null;
+    );
+    if (!this.headerPaddingHorizontal) this.headerPaddingHorizontal = null;
     this.headerPaddingVertical = LandingPageComponent.validStyle(
       'padding-top', this.tenant?.branding?.headerPaddingVertical
-    ) || null;
+    );
+    if (!this.headerPaddingVertical) this.headerPaddingVertical = null;
     this.logoHeight = this.normalizeLogoDimension(this.tenant?.branding?.height, 'height');
     this.logoWidth = this.normalizeLogoDimension(this.tenant?.branding?.width, 'width');
     this.normalizeSliderBanners();
@@ -357,8 +359,8 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private isValidCustomNavItem(item: TenantCustomNavigation): boolean {
-    if (!item || item.active === false || !String(item.label || '').trim()) return false;
-    const type = String(item.type || '').toLowerCase();
+    if (!item || item.active === false || !String(item.label ?? '').trim()) return false;
+    const type = String(item.type ?? '').toLowerCase();
     if (LandingPageComponent.CUSTOM_NAV_TYPES.indexOf(type) < 0) return false;
     if (type === 'dropdown') {
       return Array.isArray(item.children) && item.children.some(child => this.isValidCustomNavItem(child));
@@ -377,18 +379,20 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     const children = Array.isArray(item.children)
       ? item.children.filter(child => this.isValidCustomNavItem(child)).map(child => this.buildCustomNavItem(child))
       : [];
+    let sectionId = LandingPageComponent.cleanSectionId(item.sectionId);
+    if (!sectionId) sectionId = LandingPageComponent.cleanSectionId(item.url);
     return {
       ...item,
       label: String(item.label).trim(),
       type: String(item.type).toLowerCase() as any,
-      sectionId: LandingPageComponent.cleanSectionId(item.sectionId || item.url),
+      sectionId,
       styleMap: LandingPageComponent.buildCustomItemStyle(item.style),
       children,
     };
   }
 
   private static buildCustomItemStyle(style?: TenantCustomNavigationStyle): { [key: string]: string } {
-    const config = style || {};
+    const config = style ?? {};
     return {
       'background-color': LandingPageComponent.validStyle('background-color', config.backgroundColor),
       color: LandingPageComponent.validStyle('color', config.textColor),
@@ -429,15 +433,19 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     const usedSectionIds = new Set<string>();
     widgetData.strips.forEach(strip => {
       if (!strip || strip.active !== true) return;
-      const key = String(strip.key || '').trim();
+      const key = String(strip.key ?? '').trim();
       const sectionId = LandingPageComponent.cleanCustomCourseSectionId(strip.sectionId);
-      const title = String(strip.title || '').trim();
+      const title = String(strip.title ?? '').trim();
       if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(key) || !sectionId || !title ||
         usedKeys.has(key) || usedSectionIds.has(sectionId)) return;
       usedKeys.add(key);
       usedSectionIds.add(sectionId);
 
-      const styleData = strip.styleData || {};
+      const styleData = strip.styleData ?? {};
+      let titleUnderlineWidth = LandingPageComponent.validStyle('width', styleData.titleUnderlineWidth);
+      if (!titleUnderlineWidth) {
+        titleUnderlineWidth = LandingPageComponent.validStyle('width', strip.titleUnderlineWidth);
+      }
       const resolvedStrip = {
         ...strip,
         key,
@@ -446,7 +454,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
         stripConfig: {
           ...(strip.stripConfig ?? {}),
           publicCard: {
-            ...(strip.stripConfig?.publicCard || {}),
+            ...(strip.stripConfig?.publicCard ?? {}),
             baseUrl: this.baseURl,
           },
         },
@@ -462,9 +470,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
           '--custom-course-title-size': LandingPageComponent.validStyle('font-size', styleData.titleFontSize),
           '--custom-course-title-weight': LandingPageComponent.validStyle('font-weight', styleData.titleFontWeight),
           '--custom-course-title-underline': LandingPageComponent.validStyle('background-color', styleData.titleUnderlineColor),
-          '--custom-course-title-underline-width':
-            LandingPageComponent.validStyle('width', styleData.titleUnderlineWidth) ||
-            LandingPageComponent.validStyle('width', strip.titleUnderlineWidth),
+          '--custom-course-title-underline-width': titleUnderlineWidth,
         },
         widgetData: { ...widgetData, strips: [resolvedStrip] },
       });
@@ -486,7 +492,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const style: any = config.styleData ?? {};
     const responsive: any = style.responsive ?? {};
-    const overlay: any = style.backgroundOverlay || {};
+    const overlay: any = style.backgroundOverlay ?? {};
     const backgroundImage = LandingPageComponent.safeImageUrl(style.backgroundImage);
     const desktopHeight = this.styleOr('height', style.height, 'auto');
     const desktopMinHeight = this.styleOr('min-height', style.minHeight, '585px');
@@ -523,7 +529,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
         LandingPageComponent.CUSTOM_HERO_DEFAULTS.overlayOpacity)),
     };
 
-    const content = config.content || {};
+    const content = config.content ?? {};
     this.customHeroContent = {
       tagline: this.resolveCustomHeroText(content.tagline, LandingPageComponent.CUSTOM_HERO_DEFAULTS.tagline, {
         fontSize: '28px', textColor: '#F59E0B', fontWeight: 700, lineHeight: '1.3', margin: '0 0 12px 12px',
@@ -545,20 +551,20 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private resolveCustomHeroText(config: TenantCustomHeroText | undefined, fallbackText: string,
     defaults: any, responsiveDefaults: any): ResolvedCustomHeroText {
-    const desktop: any = config?.style || {};
-    const mobile: any = config?.responsive || {};
+    const desktop: any = config?.style ?? {};
+    const mobile: any = config?.responsive ?? {};
     const value = (key: string, property: string, fallback: any) => this.styleOr(property, desktop[key], fallback);
     return {
-      active: !config || config.active !== false,
+      active: config?.active !== false,
       text: config?.text != null ? String(config.text) : fallbackText,
       style: {
-        '--custom-hero-font-family': value('fontFamily', 'font-family', defaults.fontFamily || 'inherit'),
+        '--custom-hero-font-family': value('fontFamily', 'font-family', defaults.fontFamily ?? 'inherit'),
         '--custom-hero-font-size': value('fontSize', 'font-size', defaults.fontSize),
         '--custom-hero-color': value('textColor', 'color', defaults.textColor),
-        '--custom-hero-font-weight': value('fontWeight', 'font-weight', defaults.fontWeight || 400),
-        '--custom-hero-font-style': value('fontStyle', 'font-style', defaults.fontStyle || 'normal'),
+        '--custom-hero-font-weight': value('fontWeight', 'font-weight', defaults.fontWeight ?? 400),
+        '--custom-hero-font-style': value('fontStyle', 'font-style', defaults.fontStyle ?? 'normal'),
         '--custom-hero-line-height': value('lineHeight', 'line-height', defaults.lineHeight ?? 'normal'),
-        '--custom-hero-letter-spacing': value('letterSpacing', 'letter-spacing', defaults.letterSpacing || '0'),
+        '--custom-hero-letter-spacing': value('letterSpacing', 'letter-spacing', defaults.letterSpacing ?? '0'),
         '--custom-hero-text-align': value('textAlign', 'text-align', defaults.textAlign ?? 'left'),
         '--custom-hero-margin': value('margin', 'margin', defaults.margin ?? '0'),
         '--custom-hero-mobile-font-size': this.styleOr('font-size', mobile.fontSize, responsiveDefaults.fontSize ?? value('fontSize', 'font-size', defaults.fontSize)),
@@ -582,12 +588,12 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private resolveCustomHeroCarousel(config: TenantCustomHeroSection): void {
-    const slider = config.sliderData || {};
-    const style: any = slider.styleData || {};
-    const mobile: any = style.responsive || {};
+    const slider = config.sliderData ?? {};
+    const style: any = slider.styleData ?? {};
+    const mobile: any = style.responsive ?? {};
     const rawSlides = slider.active === false || !Array.isArray(slider.sliders) ? [] : slider.sliders;
     this.customHeroSlides = rawSlides.filter(slide => !!slide && slide?.active !== false).map(slide => {
-      const banners = slide.banners || {};
+      const banners = slide.banners ?? {};
       const fallback = LandingPageComponent.firstSafeImage([
         banners.xl, banners.l, banners.m, banners.s, banners.xs, banners.xxl,
       ]);
@@ -595,10 +601,10 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
       return {
         ...slide,
         banners: {
-          xs: LandingPageComponent.safeImageUrl(banners.xs) || fallback,
-          s: LandingPageComponent.safeImageUrl(banners.s) || fallback,
-          xl: LandingPageComponent.safeImageUrl(banners.xl) || fallback,
-          xxl: LandingPageComponent.safeImageUrl(banners.xxl) || fallback,
+          xs: LandingPageComponent.firstSafeImage([banners.xs, fallback]),
+          s: LandingPageComponent.firstSafeImage([banners.s, fallback]),
+          xl: LandingPageComponent.firstSafeImage([banners.xl, fallback]),
+          xxl: LandingPageComponent.firstSafeImage([banners.xxl, fallback]),
         },
       } as ResolvedCustomHeroSlide;
     }).filter((slide): slide is ResolvedCustomHeroSlide => !!slide);
@@ -618,7 +624,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
       '--custom-hero-mobile-carousel-margin': [mobile.marginTop, mobile.marginRight, mobile.marginBottom, mobile.marginLeft]
         .map((part, index) => this.styleOr('margin-' + ['top', 'right', 'bottom', 'left'][index], part, index === 0 ? '16px' : '0px')).join(' '),
     };
-    const indicators: any = slider.indicators || {};
+    const indicators: any = slider.indicators ?? {};
     const indicatorMobile: any = indicators.responsive ?? {};
     this.customHeroIndicatorsVisible = indicators.active !== false && this.customHeroSlides.length > 1;
     this.customHeroIndicatorStyle = {
@@ -642,14 +648,16 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private resolveCustomHeroMarquee(config: TenantCustomHeroSection): void {
-    const marquee = config.marquee || {};
-    const style: any = marquee.styleData || {};
+    const marquee = config.marquee ?? {};
+    const style: any = marquee.styleData ?? {};
     const mobile: any = style.responsive ?? {};
     this.customHeroMarqueeItems = marquee.active === false || !Array.isArray(marquee.items) ? [] : marquee.items
-      .filter(item => item?.active !== false && String(item?.text || '').trim())
+      .filter(item => item?.active !== false && String(item?.text ?? '').trim())
       .map(item => String(item.text).trim());
     this.customHeroMarqueePauseOnHover = style.pauseOnHover !== false;
     const duration = this.validNumber(style.animationDuration, 1, 3600, 25);
+    let separator = style.separator;
+    if (!separator) separator = '•';
     this.customHeroMarqueeStyle = {
       '--custom-hero-marquee-width': this.styleOr('width', style.width, '100%'),
       '--custom-hero-marquee-height': this.styleOr('height', style.height, '54px'),
@@ -661,7 +669,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
       'font-weight': this.styleOr('font-weight', style.fontWeight, '700'),
       '--custom-hero-marquee-letter-spacing': this.styleOr('letter-spacing', style.letterSpacing, '3px'),
       'text-transform': this.keywordOr(style.textTransform, ['none', 'capitalize', 'uppercase', 'lowercase'], 'uppercase'),
-      '--custom-hero-marquee-separator': `"${String(style.separator ? style.separator : '•').replace(/"/g, '\\"')}"`,
+      '--custom-hero-marquee-separator': `"${String(separator).replace(/"/g, '\\"')}"`,
       '--custom-hero-marquee-spacing': this.styleOr('gap', style.itemSpacing, '12px'),
       '--custom-hero-marquee-duration': `${duration}s`,
       '--custom-hero-marquee-direction': style.direction === 'right' ? 'reverse' : 'normal',
@@ -674,11 +682,14 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private styleOr(property: string, value: unknown, fallback: any): string {
-    return LandingPageComponent.validStyle(property, value) || LandingPageComponent.validStyle(property, fallback);
+    const resolved = LandingPageComponent.validStyle(property, value);
+    if (resolved) return resolved;
+    return LandingPageComponent.validStyle(property, fallback);
   }
 
   private keywordOr(value: unknown, allowed: string[], fallback: string): string {
-    const normalized = String(value ?? '').trim().toLowerCase();
+    const isPrimitive = typeof value === 'string' || typeof value === 'number';
+    const normalized = isPrimitive ? String(value).trim().toLowerCase() : '';
     return allowed.indexOf(normalized) > -1 ? normalized : fallback;
   }
 
@@ -689,7 +700,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private static safeImageUrl(value: unknown): string {
-    const url = String(value || '').trim();
+    const url = typeof value === 'string' ? value.trim() : '';
     return /^(?:https?:\/\/|\/|\.\/|\.\.\/|assets\/)/i.test(url) ? url : '';
   }
 
@@ -702,7 +713,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private static validGradient(value: unknown): string {
-    const gradient = String(value || '').trim();
+    const gradient = typeof value === 'string' ? value.trim() : '';
     return /^(?:linear|radial)-gradient\([^;{}]+\)$/i.test(gradient) ? gradient : '';
   }
 
@@ -735,7 +746,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private static cleanSectionId(value?: string): string {
-    return String(value || '').trim().replace(/^#/, '');
+    return String(value ?? '').trim().replace(/^#/, '');
   }
 
   private static isSafeInternalUrl(url?: string): boolean {
@@ -745,7 +756,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private static isSafeExternalUrl(url?: string): boolean {
     try {
-      const parsed = new URL(String(url || '').trim());
+      const parsed = new URL(String(url ?? '').trim());
       return parsed.protocol === 'http:' || parsed.protocol === 'https:';
     } catch (error) {
       console.warn('Ignoring invalid external navigation URL:', url, error);
@@ -755,10 +766,10 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   customNavHref(item: ResolvedCustomNavItem): string | null {
     if (item.type === 'external') return item.url ?? null;
-    if (item.type === 'internal') return item.url || null;
+    if (item.type === 'internal') return item.url ?? null;
     if (item.type === 'scroll') return `#${item.sectionId}`;
     if (item.type === 'login') {
-      const link = this.tenant?.content?.loginButton?.link || '';
+      const link = this.tenant?.content?.loginButton?.link ?? '';
       return link ? `${this.customPortalURL.replace(/\/$/, '')}/${String(link).replace(/^\//, '')}` : null;
     }
     return null;
@@ -784,7 +795,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.customMobileMenuOpen = false;
     if (item.type === 'scroll') {
       event.preventDefault();
-      LandingPageComponent.scrollToSection(item.sectionId || '');
+      LandingPageComponent.scrollToSection(item.sectionId ?? '');
     } else if (item.type === 'internal') {
       event.preventDefault();
       this.router.navigateByUrl(item.url ?? '').catch(() => undefined);
