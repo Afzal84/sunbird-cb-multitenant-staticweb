@@ -243,6 +243,58 @@ describe('LandingPageComponent statistics', () => {
     expect(stripConfig.publicCard).toEqual({ baseUrl: 'https://example.com' });
   });
 
+  it('normalizes incomplete API slider banners without replacing configured sizes', () => {
+    const config = tenant();
+    (config.content as any).sliderData = {
+      sliders: [
+        { banners: { m: '/middle.jpg', xl: '/desktop.jpg' } },
+        { banners: { xs: '/mobile.jpg' } },
+        { banners: {} },
+        {},
+      ],
+    };
+    initService.configDetails = config;
+    fixture = TestBed.createComponent(LandingPageComponent);
+    fixture.detectChanges();
+
+    const sliders = (fixture.componentInstance.tenant!.content as any).sliderData.sliders;
+    expect(sliders[0].banners).toEqual({
+      xs: '/desktop.jpg', s: '/desktop.jpg', m: '/middle.jpg',
+      l: '/desktop.jpg', xl: '/desktop.jpg', xxl: '/desktop.jpg',
+    });
+    expect(sliders[1].banners).toEqual({
+      xs: '/mobile.jpg', s: '/mobile.jpg', m: '/mobile.jpg',
+      l: '/mobile.jpg', xl: '/mobile.jpg', xxl: '/mobile.jpg',
+    });
+    expect(sliders[2].banners).toEqual({});
+    expect(sliders[3].banners).toBeUndefined();
+  });
+
+  it('keeps only enabled legacy navigation items and preserves their configured actions', () => {
+    const config = tenant();
+    (config as any).navigation = [
+      { label: 'Inactive', active: false, type: 'link', url: '/inactive' },
+      { label: 'Disabled', enable: false, type: 'link', url: '/disabled' },
+      { label: 'Not enabled', enabled: false, type: 'link', url: '/not-enabled' },
+      { label: 'Home', type: 'scroll', url: '#hero' },
+      { label: 'Phone', type: 'copy', copyText: '011-123', copiedLabel: 'Copied number' },
+      { label: 'Language' },
+      { label: 'About', url: '/about', newTab: false },
+    ];
+    initService.configDetails = config;
+    fixture = TestBed.createComponent(LandingPageComponent);
+    fixture.detectChanges();
+
+    const items = fixture.componentInstance.navItems;
+    expect(items.map(item => item.label)).toEqual(['Home', 'Phone', 'Language', 'About']);
+    expect(items[0]).toMatchObject({ type: 'scroll', sectionId: 'hero' });
+    expect(items[1]).toMatchObject({
+      type: 'copy', copyText: '011-123', copiedLabel: 'Copied number',
+    });
+    expect(items[2].type).toBe('language');
+    expect(items[3]).toMatchObject({ type: 'link', url: '/about', newTab: false });
+  });
+
   it('renders the hooks used by the responsive photo gallery styles', () => {
     const images = Array.from({ length: 5 }, (_, index) => ({
       url: `/gallery-${index + 1}.jpg`,
