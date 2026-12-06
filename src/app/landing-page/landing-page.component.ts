@@ -329,7 +329,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     const horizontal = this.headerPaddingHorizontal
       ?? LandingPageComponent.validStyle('padding-left', navbar.paddingHorizontal);
     const vertical = this.headerPaddingVertical
-      || LandingPageComponent.validStyle('padding-top', navbar.paddingVertical);
+      ?? LandingPageComponent.validStyle('padding-top', navbar.paddingVertical);
     return {
       '--custom-nav-height': LandingPageComponent.validStyle('height', navbar.height),
       '--custom-nav-width': LandingPageComponent.validStyle('width', navbar.width),
@@ -444,7 +444,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
         sectionId,
         title,
         stripConfig: {
-          ...(strip.stripConfig || {}),
+          ...(strip.stripConfig ?? {}),
           publicCard: {
             ...(strip.stripConfig?.publicCard || {}),
             baseUrl: this.baseURl,
@@ -472,7 +472,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private static cleanCustomCourseSectionId(value: unknown): string {
-    const sectionId = String(value || '').trim().replace(/^#/, '');
+    const sectionId = String(value ?? '').trim().replace(/^#/, '');
     return /^[A-Za-z][A-Za-z0-9_-]*$/.test(sectionId) ? sectionId : '';
   }
 
@@ -483,7 +483,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.customHeroEnabled = config?.active === true;
     if (!this.customHeroEnabled || !config) return;
 
-    const style: any = config.styleData || {};
+    const style: any = config.styleData ?? {};
     const responsive: any = style.responsive ?? {};
     const overlay: any = style.backgroundOverlay || {};
     const backgroundImage = LandingPageComponent.safeImageUrl(style.backgroundImage);
@@ -556,7 +556,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
         '--custom-hero-color': value('textColor', 'color', defaults.textColor),
         '--custom-hero-font-weight': value('fontWeight', 'font-weight', defaults.fontWeight || 400),
         '--custom-hero-font-style': value('fontStyle', 'font-style', defaults.fontStyle || 'normal'),
-        '--custom-hero-line-height': value('lineHeight', 'line-height', defaults.lineHeight || 'normal'),
+        '--custom-hero-line-height': value('lineHeight', 'line-height', defaults.lineHeight ?? 'normal'),
         '--custom-hero-letter-spacing': value('letterSpacing', 'letter-spacing', defaults.letterSpacing || '0'),
         '--custom-hero-text-align': value('textAlign', 'text-align', defaults.textAlign ?? 'left'),
         '--custom-hero-margin': value('margin', 'margin', defaults.margin ?? '0'),
@@ -660,7 +660,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
       'font-weight': this.styleOr('font-weight', style.fontWeight, '700'),
       '--custom-hero-marquee-letter-spacing': this.styleOr('letter-spacing', style.letterSpacing, '3px'),
       'text-transform': this.keywordOr(style.textTransform, ['none', 'capitalize', 'uppercase', 'lowercase'], 'uppercase'),
-      '--custom-hero-marquee-separator': `"${String(style.separator || '•').replace(/"/g, '\\"')}"`,
+      '--custom-hero-marquee-separator': `"${String(style.separator ? style.separator : '•').replace(/"/g, '\\"')}"`,
       '--custom-hero-marquee-spacing': this.styleOr('gap', style.itemSpacing, '12px'),
       '--custom-hero-marquee-duration': `${duration}s`,
       '--custom-hero-marquee-direction': style.direction === 'right' ? 'reverse' : 'normal',
@@ -746,13 +746,14 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     try {
       const parsed = new URL(String(url || '').trim());
       return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-    } catch (_error) {
+    } catch (error) {
+      console.warn('Ignoring invalid external navigation URL:', url, error);
       return false;
     }
   }
 
   customNavHref(item: ResolvedCustomNavItem): string | null {
-    if (item.type === 'external') return item.url || null;
+    if (item.type === 'external') return item.url ? item.url : null;
     if (item.type === 'internal') return item.url || null;
     if (item.type === 'scroll') return `#${item.sectionId}`;
     if (item.type === 'login') {
@@ -785,7 +786,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
       LandingPageComponent.scrollToSection(item.sectionId || '');
     } else if (item.type === 'internal') {
       event.preventDefault();
-      this.router.navigateByUrl(item.url || '').catch(() => undefined);
+      this.router.navigateByUrl(item.url ?? '').catch(() => undefined);
     } else if (!this.customNavHref(item)) {
       event.preventDefault();
     }
