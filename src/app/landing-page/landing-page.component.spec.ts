@@ -222,6 +222,27 @@ describe('LandingPageComponent statistics', () => {
     expect(header.classList).not.toContain('has-branding-header-padding-y');
   });
 
+  it('keeps the existing showcased-course card config and injects its portal base URL', () => {
+    const config = tenant();
+    (config.content as any).showcasedCourses = {
+      title: 'Featured Courses',
+      stripWidgetData: {
+        strips: [{
+          stripConfig: { cardSubType: 'card-portrait-lib', hideShowAll: true },
+        }],
+      },
+    };
+    initService.configDetails = config;
+    fixture = TestBed.createComponent(LandingPageComponent);
+    fixture.detectChanges();
+
+    const stripConfig = (fixture.componentInstance.tenant!.content as any)
+      .showcasedCourses.stripWidgetData.strips[0].stripConfig;
+    expect(stripConfig.cardSubType).toBe('card-portrait-lib');
+    expect(stripConfig.hideShowAll).toBe(true);
+    expect(stripConfig.publicCard).toEqual({ baseUrl: 'https://example.com' });
+  });
+
   it('renders the hooks used by the responsive photo gallery styles', () => {
     const images = Array.from({ length: 5 }, (_, index) => ({
       url: `/gallery-${index + 1}.jpg`,
@@ -453,6 +474,25 @@ describe('LandingPageComponent statistics', () => {
         .find(link => link.textContent?.includes('My Bharat Volunteers')) as HTMLAnchorElement;
       expect(external.href).toBe('https://mybharat.gov.in/');
       expect(external.target).toBe('_blank');
+    });
+
+    it('normalizes slashes when composing the API-driven custom login URL', () => {
+      initService.appConfig.customPortalURL = 'https://mybharat.gov.in/';
+      const config = tenant();
+      (config.content as any).loginButton = { text: 'Login', link: '/yuva_register' };
+      Object.assign(config, {
+        'custom-header-navbar': customHeader(),
+        'custom-navigation': customNavigation(),
+      });
+      initService.configDetails = config;
+      fixture = TestBed.createComponent(LandingPageComponent);
+      fixture.detectChanges();
+
+      const links = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.custom-header-nav > a')
+      ) as HTMLAnchorElement[];
+      expect(links.find(link => link.textContent?.includes('Login'))!.href)
+        .toBe('https://mybharat.gov.in/yuva_register');
     });
 
     it('applies valid API styles and falls back when values are invalid', () => {

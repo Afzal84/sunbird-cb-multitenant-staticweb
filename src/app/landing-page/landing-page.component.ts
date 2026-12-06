@@ -656,8 +656,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
       .map(item => String(item.text).trim());
     this.customHeroMarqueePauseOnHover = style.pauseOnHover !== false;
     const duration = this.validNumber(style.animationDuration, 1, 3600, 25);
-    let separator = style.separator;
-    if (!separator) separator = '•';
+    const separator = style.separator ?? '•';
     this.customHeroMarqueeStyle = {
       '--custom-hero-marquee-width': this.styleOr('width', style.width, '100%'),
       '--custom-hero-marquee-height': this.styleOr('height', style.height, '54px'),
