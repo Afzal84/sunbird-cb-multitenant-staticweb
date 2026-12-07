@@ -153,7 +153,7 @@ describe('LandingPageComponent statistics', () => {
 
   it('applies normalized logo dimensions from branding', () => {
     const config = tenant();
-    Object.assign(config.branding, { height: '50px;', width: '200px;' });
+    Object.assign(config.branding, { height: '50px;;;', width: '200px;' });
     initService.configDetails = config;
     fixture = TestBed.createComponent(LandingPageComponent);
     fixture.detectChanges();
@@ -161,6 +161,12 @@ describe('LandingPageComponent statistics', () => {
     const logo = fixture.nativeElement.querySelector('.landing-page-logo') as HTMLElement;
     expect(logo.style.height).toBe('50px');
     expect(logo.style.width).toBe('200px');
+  });
+
+  it('removes long trailing CSS terminators without regex backtracking', () => {
+    expect((LandingPageComponent as any).stripCssTerminators(`50px${';'.repeat(10_000)}`)).toBe('50px');
+    expect((LandingPageComponent as any).stripCssTerminators('  75%;;;  ')).toBe('75%');
+    expect((LandingPageComponent as any).stripCssTerminators('')).toBe('');
   });
 
   it('falls back independently for missing or invalid logo dimensions', () => {

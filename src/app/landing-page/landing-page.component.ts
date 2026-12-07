@@ -193,7 +193,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   private normalizeLogoDimension(value: unknown, property: 'height' | 'width'): string | null {
     if (typeof value !== 'string') return null;
 
-    const normalized = value.trim().replace(/;+$/, '').trim();
+    const normalized = LandingPageComponent.stripCssTerminators(value);
     if (!normalized) return null;
 
     const style = document.createElement('div').style;
@@ -411,11 +411,19 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     if ((typeof value !== 'string' && typeof value !== 'number') || String(value).trim() === '') return '';
     // Form values occasionally include a CSS declaration terminator (for example
     // `70px;`). Accept it as data, without allowing additional declarations.
-    const normalized = String(value).trim().replace(/;+$/, '').trim();
+    const normalized = LandingPageComponent.stripCssTerminators(String(value));
     if (!normalized) return '';
     const style = document.createElement('div').style;
     style.setProperty(property, normalized);
     return style.getPropertyValue(property) ? normalized : '';
+  }
+
+  /** Removes only contiguous trailing CSS terminators in deterministic linear time. */
+  private static stripCssTerminators(value: string): string {
+    const trimmed = value.trim();
+    let end = trimmed.length;
+    while (end > 0 && trimmed[end - 1] === ';') end -= 1;
+    return trimmed.slice(0, end).trim();
   }
 
   /**
