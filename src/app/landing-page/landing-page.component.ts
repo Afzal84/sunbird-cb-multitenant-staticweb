@@ -128,7 +128,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     iconAlt: string;
     text: ResolvedCustomHeroText;
     imageUrl: string;
-    imageAlt: string;
+    registrationAlt: string;
     imageStyle: { [key: string]: string };
     imageAlignment: string;
     youthImages: Array<{ url: string; alt: string }>;
@@ -136,7 +136,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   } = {
     visible: false, icon: '', iconName: '', iconAlt: '',
     text: { active: false, text: '', style: {} },
-    imageUrl: '', imageAlt: '', imageStyle: {}, imageAlignment: 'left', youthImages: [], badgeText: '',
+    imageUrl: '', registrationAlt: '', imageStyle: {}, imageAlignment: 'left', youthImages: [], badgeText: '',
   };
   customHeroStatistics: Array<{
     icon: string;
@@ -743,7 +743,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
       iconAlt: typeof config?.iconAlt === 'string' ? config.iconAlt : '',
       text,
       imageUrl,
-      imageAlt: typeof image?.alt === 'string' ? image.alt : '',
+      registrationAlt: typeof image?.alt === 'string' ? image.alt : '',
       imageStyle: this.resolveCustomHeroImageStyle(image),
       imageAlignment: this.keywordOr(image?.alignment, ['left', 'center', 'right'], 'left'),
       youthImages,
@@ -757,7 +757,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   private static youthRegistrationImageValues(value: unknown): Array<string | { url?: string; alt?: string }> {
     if (Array.isArray(value)) return value;
     if (!value || typeof value !== 'object') return [];
-    return Object.keys(value as object)
+    return Object.keys(value)
       .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
       .map(key => (value as { [key: string]: string | { url?: string; alt?: string } })[key]);
   }

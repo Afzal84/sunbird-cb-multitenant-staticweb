@@ -114,7 +114,7 @@
               <img *ngIf="customHeroRegistration.imageUrl" class="custom-hero-configurable-image"
                 [class.align-center]="customHeroRegistration.imageAlignment === 'center'"
                 [class.align-right]="customHeroRegistration.imageAlignment === 'right'"
-                [src]="customHeroRegistration.imageUrl" [alt]="customHeroRegistration.imageAlt"
+                [src]="customHeroRegistration.imageUrl" [alt]="customHeroRegistration.registrationAlt"
                 [ngStyle]="customHeroRegistration.imageStyle" (error)="onCustomHeroImageError($event)" />
             </div>
           </div>

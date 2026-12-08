@@ -114,7 +114,6 @@
 .custom-hero-heading { order: 2; }
 .custom-hero-subheading { order: 3; }
 .custom-hero-description { order: 4; }
-.custom-hero-registration-card { order: 5; }
 .custom-hero-accent-top { order: 0; }
 .custom-hero-accent-bottom { order: 6; }
 
@@ -324,6 +323,7 @@
 }
 
 .custom-hero-registration-card {
+    order: 5;
     position: relative;
     display: inline-flex;
     align-self: flex-start;
@@ -562,10 +562,6 @@
     letter-spacing: var(--custom-hero-marquee-letter-spacing, 3px);
 }
 
-.custom-hero-marquee.is-enhanced-hero-marquee {
-    font-family: 'Poppins', sans-serif;
-}
-
 .custom-hero-marquee-track {
     display: flex;
     flex: none;
@@ -597,6 +593,8 @@
 
 /* Compact spacing is limited to the enhanced hero; existing marquees retain their layout. */
 .custom-hero-marquee.is-enhanced-hero-marquee {
+    font-family: 'Poppins', sans-serif;
+
     .custom-hero-marquee-group {
         justify-content: flex-start;
         min-width: auto;
