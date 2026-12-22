@@ -23,6 +23,8 @@ export class ThemeHostComponent implements OnInit {
 
   ngOnInit(): void {
     this.themeConfig = this.initService.configDetails ?? null
-    this.themeName = this.themeConfig?.themeName || this.themeConfig?.theme?.themeName || ''
+    const rootThemeName = this.themeConfig?.themeName
+    // An empty root name falls back to theme.themeName, so a truthiness check is used instead of `??`.
+    this.themeName = rootThemeName ? rootThemeName : (this.themeConfig?.theme?.themeName ?? '')
   }
 }
