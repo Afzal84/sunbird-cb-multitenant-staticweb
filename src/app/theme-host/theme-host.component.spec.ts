@@ -13,6 +13,9 @@ class DpiThemeStubComponent {}
 @Component({ selector: 'app-partner-with-us', template: '<div class="partner-stub"></div>' })
 class PartnerWithUsStubComponent {}
 
+@Component({ selector: 'app-mybharat-theme', template: '<div class="mybharat-theme-stub"></div>' })
+class MybharatThemeStubComponent {}
+
 describe('ThemeHostComponent', () => {
   let fixture: ComponentFixture<ThemeHostComponent>
 
@@ -22,7 +25,13 @@ describe('ThemeHostComponent', () => {
       providers.push({ provide: ActivatedRoute, useValue: { snapshot: { data: { page } } } })
     }
     TestBed.configureTestingModule({
-      declarations: [ThemeHostComponent, DefaultThemeStubComponent, DpiThemeStubComponent, PartnerWithUsStubComponent],
+      declarations: [
+        ThemeHostComponent,
+        DefaultThemeStubComponent,
+        DpiThemeStubComponent,
+        PartnerWithUsStubComponent,
+        MybharatThemeStubComponent,
+      ],
       providers,
     })
     fixture = TestBed.createComponent(ThemeHostComponent)
@@ -35,6 +44,9 @@ describe('ThemeHostComponent', () => {
 
   const rendersDpiTheme = () =>
     fixture.nativeElement.querySelector('.dpi-theme-stub') !== null
+
+  const rendersMybharatTheme = () =>
+    fixture.nativeElement.querySelector('.mybharat-theme-stub') !== null
 
   const rendersPartnerWithUs = () =>
     fixture.nativeElement.querySelector('.partner-stub') !== null
@@ -74,6 +86,41 @@ describe('ThemeHostComponent', () => {
     expect(component.themeName).toBe('dpi')
     expect(rendersDpiTheme()).toBe(true)
     expect(rendersDefaultTheme()).toBe(false)
+  })
+
+  it('renders only the mybharat theme when the configuration names it', () => {
+    create({ themeName: 'mybharat' })
+
+    expect(rendersMybharatTheme()).toBe(true)
+    expect(rendersDefaultTheme()).toBe(false)
+    expect(rendersDpiTheme()).toBe(false)
+  })
+
+  it('renders the mybharat theme named inside the theme block', () => {
+    create({ theme: { themeName: 'mybharat' } })
+
+    expect(rendersMybharatTheme()).toBe(true)
+    expect(rendersDefaultTheme()).toBe(false)
+  })
+
+  it('prefers the root level theme name over the theme block', () => {
+    create({ themeName: 'dpi', theme: { themeName: 'mybharat' } })
+
+    expect(rendersDpiTheme()).toBe(true)
+    expect(rendersMybharatTheme()).toBe(false)
+  })
+
+  it('falls back to the theme block when the root level theme name is empty', () => {
+    const component = create({ themeName: '', theme: { themeName: 'mybharat' } })
+
+    expect(component.themeName).toBe('mybharat')
+    expect(rendersMybharatTheme()).toBe(true)
+  })
+
+  it('keeps the default theme when the theme block only names a colour class', () => {
+    create({ theme: { themeName: 'theme-teal' } })
+
+    expect(rendersDefaultTheme()).toBe(true)
   })
 
   it('stores the resolved configuration and renders the default theme by name', () => {
